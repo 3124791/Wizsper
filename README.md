@@ -1,6 +1,6 @@
 <div align="center">
 
-<img width="381" height="116" alt="image(1)" src="https://github.com/user-attachments/assets/2de50ea3-8caf-44da-b30e-a52f540ac30b" />
+<img width="381" height="116" alt="image(1)" src="[https://github.com/user-attachments/assets/2de50ea3-8caf-44da-b30e-a52f540ac30b](https://github.com/3124791/Wizsper/blob/main/assets/wizsper-wordmark.png?raw=true)" />
 
 by [3124791](https://github.com/3124791)
 
