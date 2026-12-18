@@ -2545,7 +2545,7 @@
           ${isDm && room.dmPartner ? '<button type="button" class="btn" id="roomProfileBtn">View profile</button>' : ''}
           ${!isDm ? '<button type="button" class="btn" id="roomExportBtn">⬇ Export room as JSON</button>' : ''}
           ${!isDm ? '<button type="button" class="btn danger" id="roomLeaveBtn">Leave room</button>' : ''}
-          ${state.user.role === 'admin' ? '<a class="btn" href="./admin" target="_blank" rel="noopener">🛡 Open Admin Console</a>' : ''}
+          ${state.user.role === 'admin' ? '<a class="btn" href="/admin" target="_blank" rel="noopener">🛡 Open Admin Console</a>' : ''}
         </div>`,
       onMount: (card) => {
         const profileBtn = card.querySelector('#roomProfileBtn');

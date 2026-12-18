@@ -2,15 +2,12 @@
 // End-to-end smoke test for a running Wizsper Chat instance.
 //
 // Usage:
-//   ADMIN_PASSWORD=your-admin-password node scripts/smoke.mjs
-//   BASE_URL=https://your-worker.workers.dev ADMIN_PASSWORD=... node scripts/smoke.mjs
-//   CHAT_PATH=/chat ADMIN_PASSWORD=... node scripts/smoke.mjs   # integrated root Worker
-//   node scripts/smoke.mjs --integrated ADMIN_PASSWORD=...       # integrated root Worker (via flag)
+//   ADMIN_PASSWORD=your-admin-password node scripts/smoke-test.mjs
+//   BASE_URL=https://your-worker.workers.dev ADMIN_PASSWORD=... node scripts/smoke-test.mjs
 //
 // Safe to run repeatedly: every test user/room/announcement has a unique suffix.
 
 const BASE = (process.env.BASE_URL || 'http://127.0.0.1:8787').replace(/\/+$/, '');
-const CHAT_PATH = (process.env.CHAT_PATH || (process.argv.includes('--integrated') ? '/chat' : '')).replace(/\/+$/, '');
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME || 'admin';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const RUN = Date.now().toString(36).slice(-6);
@@ -116,20 +113,13 @@ async function main() {
   assert(health.status === 200 && health.data.ok === true, 'health endpoint works');
   const config = await request('/api/config');
   assert(config.status === 200 && config.data.adminConfigured === true, 'admin account is configured');
-  const home = await request(CHAT_PATH ? `${CHAT_PATH}/` : '/');
+  const home = await request('/');
   assert(home.status === 200 && String(home.data).includes('Wizsper Chat'), 'index page served');
-  const adminPage = await request(CHAT_PATH ? `${CHAT_PATH}/admin` : '/admin');
-  assert(adminPage.status === 200 && String(adminPage.data).includes('Admin Console'), 'admin page served');
-  for (const asset of ['app.js', 'admin.js', 'styles.css', 'admin.css', 'favicon.svg']) {
-    const assetPath = CHAT_PATH ? `${CHAT_PATH}/${asset}` : `/${asset}`;
-    const r = await request(assetPath);
-    assert(r.status === 200, `${assetPath} served`);
-  }
-  if (CHAT_PATH) {
-    const rootPage = await request('/');
-    assert(rootPage.status === 200 && String(rootPage.data).includes('Wizsper'), 'root Wizsper single-file app served');
-    const legacyAdmin = await request('/admin');
-    assert(legacyAdmin.status === 200 && String(legacyAdmin.data).includes('Admin Console'), '/admin redirects to integrated admin console');
+  const adminPage = await request('/admin');
+  assert(adminPage.status === 200 && String(adminPage.data).includes('Admin Console'), '/admin is rewritten to admin.html');
+  for (const asset of ['/app.js', '/admin.js', '/styles.css', '/admin.css', '/favicon.svg']) {
+    const r = await request(asset);
+    assert(r.status === 200, `${asset} served`);
   }
   const anonBootstrap = await request('/api/bootstrap');
   assert(anonBootstrap.status === 401, 'bootstrap requires auth');

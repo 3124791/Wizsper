@@ -24,7 +24,6 @@ A fully featured web proxy that lives in a single HTML file, and the OG single-f
 - [alternative formats](#alternative-formats)
 - [features](#features)
 - [getting started](#getting-started)
-- [wizsper chat & cloudflare deployment](#wizsper-chat--cloudflare-deployment)
 - [tech stack](#tech-stack)
 - [credits](#credits)
 - [known bugs and limitations](#known-bugs-and-limitations)
@@ -247,39 +246,6 @@ python3 alts/build_alts.py
 1. **just open the file.** Download `index.html` and open it in any modern browser. That's the whole setup.
 2. **host it.** Drop `index.html` on any static host: GitHub Pages, Vercel, Cloudflare Pages, Netlify, or that university free-hosting page that's been running since 2003. They all work fine.
 3. **embed it.** Put it inside another HTML file as an `<iframe>`. It works from a Blob URL, from a data URI (though large), and basically from anywhere.
-
-## wizsper chat & cloudflare deployment
-
-The repository also includes an optional **Wizsper Chat + Admin Console** (`wizsper-chat/`) that can be integrated into Wizsper's own Cloudflare Worker deployment.
-
-- **Single-file Wizsper still works anywhere.** `index.html` remains self-contained and can be opened from `file://`, static hosts, or embedded as before.
-- **Integrated Cloudflare deployment:** the root `worker.js` and `wrangler.toml` deploy one Worker that serves the single-file Wizsper app at `/`, chat at `/chat/`, the admin console at `/chat/admin`, and chat API/WebSockets at `/api/*`. All chat state lives in one SQLite-backed Durable Object (`ChatHub`).
-- **In-app entry points:** open chat from the toolbar chat button, the address bar (`wizsper://chat`), or **Settings → Wizsper Chat**. The internal chat page embeds a persistent same-origin iframe; root `_headers` (and the Worker) apply a strict CSP with `X-Frame-Options: SAMEORIGIN` only to `/chat*`, while the root Wizsper page keeps its own inline meta CSP (extended to allow same-origin frames/connections for chat) rather than adding a strict response-header CSP.
-- **Graceful fallback:** on `file://` or a static host without the Worker backend, the chat page shows deployment instructions and lets you point Wizsper at another chat server URL (also configurable in Settings). The standalone app in `wizsper-chat/` keeps its own standalone deployment instructions.
-- **Assets:** `.assetsignore` publishes only the root `index.html` and the chat public assets; source, tests, `.dev.vars`, and `node_modules` are never uploaded as assets.
-
-From the repository root:
-
-```bash
-npm run setup:local   # create root .dev.vars with generated admin credentials + install wrangler
-npm run dev           # local Worker: http://localhost:8787/ (chat at /chat/, admin at /chat/admin)
-npm run setup         # upload ADMIN_PASSWORD secret and deploy the root Worker
-npm run deploy        # redeploy and sync the admin secret
-npm test              # root Worker routing tests
-npm run check         # syntax checks
-```
-
-To verify a running integrated instance:
-
-```bash
-ADMIN_PASSWORD=your-admin-password npm run smoke
-# deployed:
-BASE_URL=https://your-worker.workers.dev ADMIN_PASSWORD=... npm run smoke
-```
-
-`npm run smoke` from the repository root targets the integrated routes (`/chat/`, `/chat/admin`, `/api/*`); set `CHAT_PATH` only when invoking `wizsper-chat/scripts/smoke.mjs` directly.
-
-The manual workflow `.github/workflows/deploy-wizsper-chat.yml` supports deploying either the integrated root Worker (`target=integrated`, default) or the standalone `wizsper-chat/` Worker (`target=standalone`). See [`wizsper-chat/README.md`](./wizsper-chat/README.md) for the full chat feature, admin, and standalone setup documentation.
 
 ## tech stack
 
