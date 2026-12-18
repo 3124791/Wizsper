@@ -2,7 +2,7 @@
 
 A standalone, feature-rich real-time chat application with a full admin console, built for **Cloudflare Workers + Durable Objects** with zero external services. Everything — users, sessions, rooms, messages, polls, attachments, reports, settings, and audit logs — lives in one SQLite-backed Durable Object.
 
-> This app lives entirely in `wizsper-chat/` and is independent of the main Wizsper app in the repository root.
+> This app lives in `wizsper-chat/` and can run standalone or be served by the main Wizsper Cloudflare Worker from the repository root. In integrated mode the single-file Wizsper app is served at `/`, chat at `/chat/`, admin at `/chat/admin`, and the API/WebSockets at `/api/*`. See [Integrated Wizsper deployment](#integrated-wizsper-deployment).
 
 ---
 
@@ -113,6 +113,41 @@ Scripts at a glance:
 
 ---
 
+## Integrated Wizsper deployment
+
+The repository root contains the integrated Worker and deployment config while keeping this folder usable on its own:
+
+- `worker.js` — routes `/api/*` to the `ChatHub` Durable Object, serves `/chat/`, `/chat/admin`, and chat assets from `wizsper-chat/public/`, redirects legacy `/admin` to `/chat/admin`, and serves the root single-file `index.html` for everything else.
+- `wrangler.toml` — root `wizsper` Worker with the `CHAT_HUB` SQLite Durable Object binding, `[assets] directory = "."`, and `run_worker_first = true`.
+- `.assetsignore` — publishes only the root `index.html` and the chat public assets (never source, tests, `.dev.vars`, or `node_modules`).
+- `_headers` — security headers/CSP for `/chat` and `/chat/*`, with `X-Frame-Options: SAMEORIGIN` and `frame-ancestors 'self'` so the embedded chat iframe works inside Wizsper. The root Wizsper page keeps its existing inline meta CSP (with same-origin frame/connect support for chat) rather than adding a strict response-header CSP.
+- `tests/worker.test.mjs` — routing/header unit tests for the integrated Worker.
+
+From the repository root:
+
+```bash
+npm run setup:local   # creates root .dev.vars (generated ADMIN_PASSWORD) and installs wrangler
+npm run dev           # local Worker: Wizsper /, Chat /chat/, Admin /chat/admin
+npm run setup         # configure .dev.vars, upload ADMIN_PASSWORD secret, deploy
+npm run deploy        # redeploy and sync the admin secret
+npm test              # root Worker routing tests
+npm run check         # root Worker + setup/smoke syntax checks
+```
+
+The Wizsper UI opens chat from the toolbar button, from the address bar (`wizsper://chat`), or from **Settings → Wizsper Chat**. On `file://` or static hosting without the Worker, the chat page shows setup instructions and lets you save another Chat server URL; the same URL can be configured in Settings. To smoke-test the integrated deployment:
+
+```bash
+ADMIN_PASSWORD=your-admin-password npm run smoke
+# or against a deployed Worker:
+BASE_URL=https://your-worker.workers.dev ADMIN_PASSWORD=... npm run smoke
+```
+
+Root `npm run smoke` targets the integrated routes by default (`CHAT_PATH=/chat` is passed via the script's `--integrated` flag and can still be overridden with the `CHAT_PATH` environment variable).
+
+The manual GitHub Actions workflow accepts a `target` input: `integrated` (default) deploys the root Worker; `standalone` deploys only the `wizsper-chat/` Worker.
+
+---
+
 ## Local development
 
 ```bash
@@ -171,7 +206,7 @@ ADMIN_PASSWORD=choose-a-long-password
 
 ### Optional GitHub Actions deployment
 
-A manual workflow is included at `.github/workflows/deploy-wizsper-chat.yml`. Add three repository secrets — `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `ADMIN_PASSWORD` — then run **Deploy Wizsper Chat** from the Actions tab. It runs tests, deploys the Worker, and syncs the admin password secret.
+A manual workflow is included at `.github/workflows/deploy-wizsper-chat.yml`. Add three repository secrets — `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `ADMIN_PASSWORD` — then run **Deploy Wizsper Chat** from the Actions tab. Choose `target=integrated` (default) for the root Wizsper + `/chat/` Worker, or `target=standalone` for only this folder's Worker. It runs tests, deploys, and syncs the admin password secret.
 
 ### Changing the admin password
 
@@ -273,7 +308,7 @@ This design uses one Durable Object (`idFromName('global')`) for strong consiste
 - **Authentication**: username + password; PBKDF2-SHA256 (100,000 iterations) with per-user salt; random 256-bit session tokens stored only as SHA-256 hashes; 30-day expiry.
 - **WebSockets**: short-lived single-use tickets (60 seconds); session bearer token is not placed in WebSocket URLs.
 - **Authorization**: every room/message/attachment endpoint checks membership; admin routes require role `admin` and are re-checked from the database on each request.
-- **XSS / CSP**: all user-controlled output is escaped or inserted with `textContent`; scripts are external-only under a strict `Content-Security-Policy`; `X-Frame-Options: DENY`, `nosniff`, and restrictive `Permissions-Policy` are sent for static assets.
+- **XSS / CSP**: all user-controlled output is escaped or inserted with `textContent`; scripts are external-only under a strict `Content-Security-Policy`; `nosniff` and restrictive `Permissions-Policy` are sent for static assets. Standalone keeps `X-Frame-Options: DENY`; the integrated root Worker uses `X-Frame-Options: SAMEORIGIN` and `frame-ancestors 'self'` so Wizsper can embed chat from the same origin.
 - **Moderation tools**: mute, ban, force logout, message delete/restore, pin, reports, audit log. Bans stop new logins and close live sockets; force logout invalidates sessions.
 - **Maintenance mode**: blocks non-admin logins and connections.
 - **Export** excludes password hashes and salts; only admins can download it.
@@ -285,7 +320,7 @@ This design uses one Durable Object (`idFromName('global')`) for strong consiste
 
 ## Admin console guide
 
-1. Open `https://<your-worker>/admin` (or `http://localhost:8787/admin`).
+1. Open `https://<your-worker>/admin` (or `http://localhost:8787/admin`). In integrated mode open `https://<your-worker>/chat/admin` (or `http://localhost:8787/chat/admin`).
 2. Sign in with the `ADMIN_USERNAME` / `ADMIN_PASSWORD` printed by setup.
 3. Use the sidebar to switch views:
    - **Overview** — stats, activity, online users, quick actions, export.
@@ -333,4 +368,4 @@ npx wrangler secret list               # confirm ADMIN_PASSWORD is set
 
 ## License / repo context
 
-This is an independent app under `wizsper-chat/`; it does not modify or depend on the root Wizsper `index.html`.
+This app lives under `wizsper-chat/` and can be deployed on its own or integrated with the root Wizsper app through the root `worker.js` / `wrangler.toml` (see [Integrated Wizsper deployment](#integrated-wizsper-deployment)). The root single-file `index.html` still works on its own; the integrated chat page is reachable from Wizsper's toolbar, `wizsper://chat`, and Settings → Wizsper Chat.

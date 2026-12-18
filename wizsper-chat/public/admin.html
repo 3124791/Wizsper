@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0d13">
   <title>Admin Console · Wizsper Chat</title>
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <link rel="stylesheet" href="/admin.css">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="./admin.css">
 </head>
 <body>
   <div id="toasts" class="toasts" aria-live="polite"></div>
@@ -14,7 +14,7 @@
   <div id="adminLoginView" class="login-wrap">
     <div class="login-card">
       <div class="brand-row">
-        <img src="/favicon.svg" alt="" class="brand-logo-lg">
+        <img src="./favicon.svg" alt="" class="brand-logo-lg">
         <div>
           <h1>Admin Console</h1>
           <p class="muted">Wizsper Chat moderation &amp; control</p>
@@ -33,14 +33,14 @@
         <button type="submit" id="adminLoginBtn" class="btn primary wide">Sign in to Admin Console</button>
       </form>
       <p class="login-note">The admin password is the <span class="mono">ADMIN_PASSWORD</span> secret configured during setup. To change it, run <span class="mono">wrangler secret put ADMIN_PASSWORD</span>.</p>
-      <div class="login-links"><a href="/">← Back to chat</a></div>
+      <div class="login-links"><a href="./">← Back to chat</a></div>
     </div>
   </div>
 
   <div id="adminApp" class="admin-app hidden">
     <aside id="adminSidebar" class="admin-sidebar">
       <div class="sidebar-head">
-        <img src="/favicon.svg" alt="" class="brand-logo">
+        <img src="./favicon.svg" alt="" class="brand-logo">
         <div>
           <div class="brand-title">Wizsper Admin</div>
           <div class="brand-sub">Control console</div>
@@ -59,7 +59,7 @@
       </nav>
       <div class="sidebar-foot">
         <button type="button" class="btn small" id="exportBtn">⬇ Export data</button>
-        <a class="btn small" href="/" target="_blank" rel="noopener">Open chat ↗</a>
+        <a class="btn small" href="./" target="_blank" rel="noopener">Open chat ↗</a>
       </div>
     </aside>
 
@@ -83,6 +83,6 @@
 
   <div id="modalRoot" class="modal-root hidden"></div>
 
-  <script src="/admin.js" defer></script>
+  <script src="./admin.js" defer></script>
 </body>
 </html>

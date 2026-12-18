@@ -4,8 +4,21 @@ name: Deploy Wizsper Chat
 #   CLOUDFLARE_API_TOKEN   (Workers Scripts: Edit, Account: Read)
 #   CLOUDFLARE_ACCOUNT_ID
 #   ADMIN_PASSWORD         (bootstrap admin password; synced to the Worker secret)
+#
+# Choose target=integrated (default) to deploy the root Wizsper Worker that
+# serves / plus /chat/ and /chat/admin, or target=standalone to deploy only
+# the wizsper-chat/ Worker.
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: Worker to deploy
+        required: true
+        default: integrated
+        type: choice
+        options:
+          - integrated
+          - standalone
 
 concurrency:
   group: wizsper-chat-deploy
@@ -14,9 +27,6 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: wizsper-chat
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -29,21 +39,47 @@ jobs:
           cache-dependency-path: wizsper-chat/package-lock.json
 
       - name: Install dependencies
+        working-directory: wizsper-chat
         run: npm ci
 
       - name: Unit tests and syntax checks
         run: |
-          npm test
-          npm run check
+          node --test tests/worker.test.mjs
+          node --check worker.js
+          node --check wizsper-chat/scripts/setup.mjs
+          node --check wizsper-chat/scripts/smoke.mjs
+          npm --prefix wizsper-chat test
+          npm --prefix wizsper-chat run check
 
-      - name: Deploy Worker
+      - name: Deploy integrated Wizsper Worker
+        if: ${{ github.event.inputs.target != 'standalone' }}
+        run: node wizsper-chat/node_modules/wrangler/bin/wrangler.js deploy --config wrangler.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_HIDE_BANNER: 'true'
+
+      - name: Sync ADMIN_PASSWORD secret (integrated)
+        if: ${{ github.event.inputs.target != 'standalone' }}
+        run: printf '%s\n' "$ADMIN_PASSWORD" | node wizsper-chat/node_modules/wrangler/bin/wrangler.js secret put ADMIN_PASSWORD --config wrangler.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          WRANGLER_HIDE_BANNER: 'true'
+
+      - name: Deploy standalone Wizsper Chat Worker
+        if: ${{ github.event.inputs.target == 'standalone' }}
+        working-directory: wizsper-chat
         run: npx wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_HIDE_BANNER: 'true'
 
-      - name: Sync ADMIN_PASSWORD secret
+      - name: Sync ADMIN_PASSWORD secret (standalone)
+        if: ${{ github.event.inputs.target == 'standalone' }}
+        working-directory: wizsper-chat
         run: printf '%s\n' "$ADMIN_PASSWORD" | npx wrangler secret put ADMIN_PASSWORD
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

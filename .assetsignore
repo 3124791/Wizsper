@@ -1,0 +1,18 @@
+# Publish only the single-file Wizsper app and the chat static assets.
+# Everything else (source, scripts, tests, node_modules, .dev.vars, .wrangler,
+# repository metadata) stays out of the public asset bundle.
+*
+!/index.html
+!/wizsper-chat/
+!/wizsper-chat/public/
+!/wizsper-chat/public/index.html
+!/wizsper-chat/public/admin.html
+!/wizsper-chat/public/styles.css
+!/wizsper-chat/public/admin.css
+!/wizsper-chat/public/app.js
+!/wizsper-chat/public/admin.js
+!/wizsper-chat/public/favicon.svg
+!/wizsper-chat/public/_headers
+
+# _headers is served by Cloudflare as response config, never as a content file.
+/wizsper-chat/public/_headers

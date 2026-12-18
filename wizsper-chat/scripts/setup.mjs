@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 // One-command setup for Wizsper Chat on Cloudflare Workers.
 //
-//   node scripts/setup.mjs            # configure .dev.vars, upload secret, deploy
-//   node scripts/setup.mjs --local    # configure .dev.vars only (for `npm run dev`)
-//   node scripts/setup.mjs --deploy   # explicitly deploy after configuring
+//   node scripts/setup.mjs              # configure .dev.vars, upload secret, deploy
+//   node scripts/setup.mjs --local      # configure .dev.vars only (for `npm run dev`)
+//   node scripts/setup.mjs --deploy     # explicitly deploy after configuring
+//   node scripts/setup.mjs --integrated # target the root Wizsper Worker (+ /chat/)
 //
 // Flags:
+//   --integrated           Configure/deploy the root Wizsper Worker + integrated chat
+//   --standalone           Explicitly target the standalone wizsper-chat/ Worker (default)
 //   --local, --no-deploy   Skip Cloudflare login/secret/deploy (local dev only)
 //   --deploy               Deploy to Cloudflare (default unless --local is given)
 //   --no-install           Skip `npm install` check
@@ -26,9 +29,12 @@ import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const REPO_ROOT = resolve(ROOT, '..');
 const WRANGLER_BIN = join(ROOT, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
-const DEV_VARS_PATH = join(ROOT, '.dev.vars');
-const WRANGLER_TOML_PATH = join(ROOT, 'wrangler.toml');
+let WORK_DIR = ROOT;
+let DEV_VARS_PATH = join(ROOT, '.dev.vars');
+let WRANGLER_TOML_PATH = join(ROOT, 'wrangler.toml');
+let IS_INTEGRATED = false;
 
 const c = {
   reset: '\x1b[0m', bold: '\x1b[1m', dim: '\x1b[2m',
@@ -49,11 +55,13 @@ Usage:
   node scripts/setup.mjs [options]
 
 Options:
+  --integrated           Target the root Wizsper Worker (serves / + /chat/ + /chat/admin)
+  --standalone           Target the standalone wizsper-chat Worker (default)
   --local, --no-deploy   Configure .dev.vars only; skip login, secret upload, deploy
   --deploy               Login, upload ADMIN_PASSWORD secret, and deploy (default)
   --no-install           Skip installing npm dependencies
   --no-login             Skip interactive \`wrangler login\` if not authenticated
-  --name <name>          Worker name (default from wrangler.toml: wizsper-chat)
+  --name <name>          Worker name (default from wrangler.toml)
   --username <name>      Admin username (default: admin)
   -h, --help             Show this help
 
@@ -66,6 +74,7 @@ Examples:
   npm run setup                 # full setup + deploy (first run creates credentials)
   npm run setup:local           # local development only (wrangler dev)
   npm run deploy                # deploy with existing .dev.vars credentials
+  npm run setup -- --integrated # from the repo root: deploy Wizsper + integrated chat
 `);
 }
 
@@ -77,10 +86,13 @@ function parseArgs(argv) {
     login: true,
     name: '',
     username: '',
+    integrated: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--local' || a === '--no-deploy') opts.local = true;
+    if (a === '--integrated') opts.integrated = true;
+    else if (a === '--standalone') opts.integrated = false;
+    else if (a === '--local' || a === '--no-deploy') opts.local = true;
     else if (a === '--deploy') opts.deployFlag = true;
     else if (a === '--no-install') opts.install = false;
     else if (a === '--no-login') opts.login = false;
@@ -121,12 +133,13 @@ function generatePassword() {
 }
 
 function readTomlWorkerName() {
+  const fallback = IS_INTEGRATED ? 'wizsper' : 'wizsper-chat';
   try {
     const text = readFileSync(WRANGLER_TOML_PATH, 'utf8');
     const m = /^\s*name\s*=\s*"([^"]+)"/m.exec(text);
-    return m ? m[1] : 'wizsper-chat';
+    return m ? m[1] : fallback;
   } catch {
-    return 'wizsper-chat';
+    return fallback;
   }
 }
 
@@ -140,8 +153,13 @@ function ensureLocalConfig(opts) {
   if (!existing.ADMIN_USERNAME) existing.ADMIN_USERNAME = (opts.username || process.env.ADMIN_USERNAME || 'admin').trim() || 'admin';
   if (opts.username) existing.ADMIN_USERNAME = opts.username.trim();
   if (!existing.ADMIN_PASSWORD || existing.ADMIN_PASSWORD === 'replace-with-a-long-random-password') {
-    existing.ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || generatePassword();
-    ok('Generated a strong random admin password.');
+    if (process.env.ADMIN_PASSWORD) {
+      existing.ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+      ok('Using ADMIN_PASSWORD from environment.');
+    } else {
+      existing.ADMIN_PASSWORD = generatePassword();
+      ok('Generated a strong random admin password.');
+    }
   } else if (existsSync(DEV_VARS_PATH)) {
     ok('Reusing existing admin password from .dev.vars.');
   } else {
@@ -187,7 +205,7 @@ function applyWorkerName(opts) {
 
 function runNode(script, args, { input, stdio = 'pipe', env = process.env } = {}) {
   return spawnSync(process.execPath, [script, ...args], {
-    cwd: ROOT,
+    cwd: WORK_DIR,
     input,
     encoding: 'utf8',
     stdio,
@@ -318,13 +336,24 @@ function printSummary(creds, url, localOnly) {
   const pass = creds.ADMIN_PASSWORD;
   log('');
   log(`${c.magenta}${c.bold}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${c.reset}`);
-  log(`${c.magenta}${c.bold}  Wizsper Chat is ready!${c.reset}`);
+  log(`${c.magenta}${c.bold}  ${IS_INTEGRATED ? 'Wizsper + Chat' : 'Wizsper Chat'} is ready!${c.reset}`);
   log(`${c.magenta}${c.bold}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${c.reset}`);
   if (localOnly || !url) {
     log(`  ${c.bold}Local dev${c.reset}`);
-    log(`    Chat:    http://localhost:8787`);
-    log(`    Admin:   http://localhost:8787/admin`);
-    log(`    Start:   ${c.bold}npm run dev${c.reset}`);
+    if (IS_INTEGRATED) {
+      log(`    Wizsper: http://localhost:8787`);
+      log(`    Chat:    http://localhost:8787/chat/`);
+      log(`    Admin:   http://localhost:8787/chat/admin`);
+      log(`    Start:   ${c.bold}npm run dev${c.reset}  ${c.dim}(from the repo root)${c.reset}`);
+    } else {
+      log(`    Chat:    http://localhost:8787`);
+      log(`    Admin:   http://localhost:8787/admin`);
+      log(`    Start:   ${c.bold}npm run dev${c.reset}`);
+    }
+  } else if (IS_INTEGRATED) {
+    log(`  ${c.bold}Wizsper:${c.reset}     ${url}/`);
+    log(`  ${c.bold}Chat:${c.reset}        ${url}/chat/`);
+    log(`  ${c.bold}Admin:${c.reset}       ${url}/chat/admin`);
   } else {
     log(`  ${c.bold}Chat:${c.reset}        ${url}/`);
     log(`  ${c.bold}Admin:${c.reset}       ${url}/admin`);
@@ -336,7 +365,7 @@ function printSummary(creds, url, localOnly) {
   log(`  ${c.dim}Change the admin password later:  npx wrangler secret put ADMIN_PASSWORD${c.reset}`);
   log(`  ${c.dim}Local run after deploy:           npm run dev${c.reset}`);
   log(`  ${c.dim}Re-deploy / sync secrets:         npm run deploy${c.reset}`);
-  log(`  ${c.dim}Verify a running instance:        ADMIN_PASSWORD=... npm run smoke${c.reset}`);
+  log(`  ${c.dim}Verify a running instance:        ADMIN_PASSWORD=... npm run smoke${IS_INTEGRATED ? '  (targets /chat)' : ''}${c.reset}`);
   log('');
 }
 
@@ -350,17 +379,25 @@ function checkNodeVersion() {
 
 function main() {
   const opts = parseArgs(process.argv.slice(2));
-  log(`${c.bold}Wizsper Chat setup${c.reset} ${c.dim}• Cloudflare Workers + Durable Objects${c.reset}`);
+  IS_INTEGRATED = !!opts.integrated;
+  if (IS_INTEGRATED) {
+    WORK_DIR = REPO_ROOT;
+    WRANGLER_TOML_PATH = join(REPO_ROOT, 'wrangler.toml');
+    DEV_VARS_PATH = join(REPO_ROOT, '.dev.vars');
+  }
+  log(`${c.bold}${IS_INTEGRATED ? 'Wizsper + Chat' : 'Wizsper Chat'} setup${c.reset} ${c.dim}• Cloudflare Workers + Durable Objects${c.reset}`);
   checkNodeVersion();
 
   if (!existsSync(WRANGLER_TOML_PATH)) {
-    fail('wrangler.toml not found. Run this script from the wizsper-chat folder.');
+    fail(IS_INTEGRATED
+      ? 'Root wrangler.toml not found. Run this script from a checkout of the Wizsper repository.'
+      : 'wrangler.toml not found. Run this script from the wizsper-chat folder.');
     process.exit(1);
   }
 
   step('Worker configuration');
   const workerName = applyWorkerName(opts);
-  ok(`Worker name: ${workerName}`);
+  ok(`Worker name: ${workerName}${IS_INTEGRATED ? ' (integrated root Worker)' : ''}`);
 
   const creds = ensureLocalConfig(opts);
   const localOnly = opts.local;
