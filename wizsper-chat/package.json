@@ -1,0 +1,21 @@
+{
+  "name": "wizsper-chat",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Wizsper Chat + Admin Console on Cloudflare Workers and Durable Objects",
+  "scripts": {
+    "dev": "wrangler dev",
+    "setup": "node scripts/setup.mjs",
+    "setup:local": "node scripts/setup.mjs --local",
+    "setup:deploy": "node scripts/setup.mjs --deploy",
+    "deploy": "node scripts/setup.mjs --deploy",
+    "smoke": "node scripts/smoke.mjs",
+    "tail": "wrangler tail",
+    "test": "node --test",
+    "check": "node --check src/index.js && node --check src/hub.js && node --check src/lib.js && node --check public/app.js && node --check public/admin.js && node --check scripts/setup.mjs && node --check scripts/smoke.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

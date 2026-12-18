@@ -1,0 +1,23 @@
+name = "wizsper-chat"
+main = "src/index.js"
+compatibility_date = "2025-04-01"
+workers_dev = true
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[durable_objects.bindings]]
+name = "CHAT_HUB"
+class_name = "ChatHub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ChatHub"]
+
+[vars]
+ADMIN_USERNAME = "admin"
+
+# ADMIN_PASSWORD is a secret. For local development put it in .dev.vars.
+# For production set it with: wrangler secret put ADMIN_PASSWORD
+# The easiest way to configure everything is: npm run setup

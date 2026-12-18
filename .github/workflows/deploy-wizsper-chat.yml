@@ -1,0 +1,52 @@
+name: Deploy Wizsper Chat
+
+# Manual deployment workflow. Configure these repository secrets first:
+#   CLOUDFLARE_API_TOKEN   (Workers Scripts: Edit, Account: Read)
+#   CLOUDFLARE_ACCOUNT_ID
+#   ADMIN_PASSWORD         (bootstrap admin password; synced to the Worker secret)
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: wizsper-chat-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: wizsper-chat
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: wizsper-chat/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Unit tests and syntax checks
+        run: |
+          npm test
+          npm run check
+
+      - name: Deploy Worker
+        run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_HIDE_BANNER: 'true'
+
+      - name: Sync ADMIN_PASSWORD secret
+        run: printf '%s\n' "$ADMIN_PASSWORD" | npx wrangler secret put ADMIN_PASSWORD
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          WRANGLER_HIDE_BANNER: 'true'

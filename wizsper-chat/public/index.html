@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f1117">
+  <title>Wizsper Chat</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <div id="authView" class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <img src="/favicon.svg" alt="" class="brand-logo-lg">
+        <div>
+          <h1 id="authTitle">Wizsper Chat</h1>
+          <p class="muted" id="authSubtitle">Real-time chat for the Wizsper community.</p>
+        </div>
+      </div>
+      <div class="auth-tabs" id="authTabs">
+        <button type="button" class="auth-tab active" data-auth-tab="login">Sign in</button>
+        <button type="button" class="auth-tab" data-auth-tab="register">Create account</button>
+      </div>
+      <form id="authForm" class="stack" autocomplete="on">
+        <label class="field">
+          <span>Username</span>
+          <input id="authUsername" name="username" type="text" autocomplete="username" placeholder="wizsperfan" maxlength="24" required>
+        </label>
+        <label class="field hidden" id="authDisplayNameWrap">
+          <span>Display name</span>
+          <input id="authDisplayName" name="displayName" type="text" autocomplete="nickname" placeholder="How others see you" maxlength="32">
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input id="authPassword" name="password" type="password" autocomplete="current-password" placeholder="At least 6 characters" maxlength="200" required>
+        </label>
+        <div id="authError" class="form-error hidden"></div>
+        <button type="submit" id="authSubmit" class="btn primary wide">Sign in</button>
+      </form>
+      <div id="authFooterNote" class="auth-note"></div>
+      <div class="auth-links">
+        <a href="/admin">Open Admin Console</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="appView" class="app hidden">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">
+          <img src="/favicon.svg" alt="" class="brand-logo">
+          <span id="brandName">Wizsper Chat</span>
+        </div>
+        <button id="sidebarCloseBtn" class="icon-btn sidebar-close" title="Close menu" aria-label="Close menu">✕</button>
+      </div>
+
+      <div class="user-card">
+        <div class="avatar avatar-lg" id="myAvatar">🙂</div>
+        <div class="user-card-info">
+          <div class="user-card-name"><span id="myName">User</span> <span id="myRoleBadge" class="badge admin hidden">ADMIN</span></div>
+          <div class="user-card-meta"><span id="myUsername">@user</span> · <span id="myStatus">online</span></div>
+        </div>
+        <div class="user-card-actions">
+          <button id="editProfileBtn" class="icon-btn" title="Edit profile" aria-label="Edit profile">⚙</button>
+          <a id="adminLink" href="/admin" class="icon-btn hidden" title="Admin console" aria-label="Admin console">🛡</a>
+          <button id="logoutBtn" class="icon-btn" title="Sign out" aria-label="Sign out">⎋</button>
+        </div>
+      </div>
+
+      <div class="sidebar-scroll">
+        <div class="side-section-head">
+          <span>Rooms</span>
+          <button id="newRoomBtn" class="mini-btn" title="Create a room">+ New</button>
+        </div>
+        <div id="roomsList" class="side-list"></div>
+
+        <div class="side-section-head">
+          <span>Direct Messages</span>
+          <button id="newDmBtn" class="mini-btn" title="Start a direct message">+ New</button>
+        </div>
+        <div id="dmsList" class="side-list"></div>
+      </div>
+
+      <div class="sidebar-foot">
+        <span id="connStatus" class="conn-status"><span class="dot"></span> Connecting…</span>
+        <button id="themeToggle" class="icon-btn" title="Toggle light/dark theme" aria-label="Toggle theme">◐</button>
+      </div>
+    </aside>
+
+    <main class="chat-main">
+      <header class="chat-header">
+        <button id="menuBtn" class="icon-btn mobile-only" title="Open menu" aria-label="Open menu">☰</button>
+        <div class="room-ident">
+          <div class="avatar room-avatar" id="roomAvatar">#</div>
+          <div class="room-ident-text">
+            <div class="room-title-row">
+              <span id="roomTitle" class="room-title">Select a room</span>
+              <span id="roomLockedBadge" class="badge warn hidden">LOCKED</span>
+              <span id="roomSlowBadge" class="badge hidden">SLOW</span>
+            </div>
+            <div id="roomTopic" class="room-topic">Pick a room or start a direct message.</div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button id="searchToggleBtn" class="icon-btn" title="Search messages" aria-label="Search messages">🔍</button>
+          <button id="pinsToggleBtn" class="icon-btn" title="Pinned messages" aria-label="Pinned messages">📌</button>
+          <button id="membersToggleBtn" class="icon-btn" title="Members" aria-label="Members">👥</button>
+          <button id="roomSettingsBtn" class="icon-btn" title="Room options" aria-label="Room options">⋯</button>
+        </div>
+      </header>
+
+      <div id="announcementBanner" class="announcement-banner hidden"></div>
+
+      <div id="messagesScroller" class="messages-scroller">
+        <div id="roomIntro" class="room-intro hidden"></div>
+        <div id="messagesList" class="messages-list"></div>
+        <div id="typingIndicator" class="typing-indicator"></div>
+      </div>
+
+      <button id="jumpBottomBtn" class="jump-bottom hidden" title="Jump to latest">↓</button>
+
+      <div class="composer-wrap">
+        <div id="pinnedBar" class="pinned-bar hidden"></div>
+        <div id="composerContext" class="composer-context hidden"></div>
+        <div id="composerChips" class="composer-chips"></div>
+        <form id="composerForm" class="composer">
+          <div class="composer-tools">
+            <button type="button" id="emojiBtn" class="icon-btn" title="Emoji">😀</button>
+            <button type="button" id="attachBtn" class="icon-btn" title="Attach file">📎</button>
+            <button type="button" id="pollBtn" class="icon-btn" title="Create poll">📊</button>
+            <input type="file" id="fileInput" class="hidden">
+            <div id="emojiPicker" class="emoji-picker hidden"></div>
+          </div>
+          <textarea id="messageInput" rows="1" placeholder="Sign in to chat" maxlength="2000" disabled></textarea>
+          <button type="submit" id="sendBtn" class="btn primary send-btn" disabled>Send</button>
+        </form>
+        <div id="composerHint" class="composer-hint"></div>
+      </div>
+    </main>
+
+    <aside id="sidePanel" class="side-panel hidden">
+      <div class="side-panel-head">
+        <span id="sidePanelTitle">Panel</span>
+        <button id="sidePanelClose" class="icon-btn" title="Close">✕</button>
+      </div>
+      <div id="sidePanelBody" class="side-panel-body"></div>
+    </aside>
+  </div>
+
+  <div id="modalRoot" class="modal-root hidden"></div>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

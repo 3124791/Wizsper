@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0d13">
+  <title>Admin Console · Wizsper Chat</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <div id="adminLoginView" class="login-wrap">
+    <div class="login-card">
+      <div class="brand-row">
+        <img src="/favicon.svg" alt="" class="brand-logo-lg">
+        <div>
+          <h1>Admin Console</h1>
+          <p class="muted">Wizsper Chat moderation &amp; control</p>
+        </div>
+      </div>
+      <form id="adminLoginForm" class="stack">
+        <label class="field">
+          <span>Admin username</span>
+          <input id="adminUsername" type="text" autocomplete="username" value="admin" maxlength="24" required>
+        </label>
+        <label class="field">
+          <span>Admin password</span>
+          <input id="adminPassword" type="password" autocomplete="current-password" placeholder="ADMIN_PASSWORD" required>
+        </label>
+        <div id="adminLoginError" class="form-error hidden"></div>
+        <button type="submit" id="adminLoginBtn" class="btn primary wide">Sign in to Admin Console</button>
+      </form>
+      <p class="login-note">The admin password is the <span class="mono">ADMIN_PASSWORD</span> secret configured during setup. To change it, run <span class="mono">wrangler secret put ADMIN_PASSWORD</span>.</p>
+      <div class="login-links"><a href="/">← Back to chat</a></div>
+    </div>
+  </div>
+
+  <div id="adminApp" class="admin-app hidden">
+    <aside id="adminSidebar" class="admin-sidebar">
+      <div class="sidebar-head">
+        <img src="/favicon.svg" alt="" class="brand-logo">
+        <div>
+          <div class="brand-title">Wizsper Admin</div>
+          <div class="brand-sub">Control console</div>
+        </div>
+      </div>
+      <nav class="admin-nav" id="adminNav">
+        <button type="button" class="nav-item active" data-view="overview"><span class="nav-ico">📊</span> Overview</button>
+        <button type="button" class="nav-item" data-view="users"><span class="nav-ico">👥</span> Users</button>
+        <button type="button" class="nav-item" data-view="rooms"><span class="nav-ico">🏠</span> Rooms</button>
+        <button type="button" class="nav-item" data-view="messages"><span class="nav-ico">💬</span> Messages</button>
+        <button type="button" class="nav-item" data-view="reports"><span class="nav-ico">🚩</span> Reports <span id="openReportsBadge" class="nav-badge hidden">0</span></button>
+        <button type="button" class="nav-item" data-view="announcements"><span class="nav-ico">📢</span> Announcements</button>
+        <button type="button" class="nav-item" data-view="broadcast"><span class="nav-ico">📡</span> Broadcast</button>
+        <button type="button" class="nav-item" data-view="settings"><span class="nav-ico">⚙️</span> Settings</button>
+        <button type="button" class="nav-item" data-view="audit"><span class="nav-ico">📜</span> Audit Log</button>
+      </nav>
+      <div class="sidebar-foot">
+        <button type="button" class="btn small" id="exportBtn">⬇ Export data</button>
+        <a class="btn small" href="/" target="_blank" rel="noopener">Open chat ↗</a>
+      </div>
+    </aside>
+
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <button type="button" id="adminMenuBtn" class="icon-btn mobile-only" aria-label="Menu">☰</button>
+        <div class="topbar-title">
+          <h2 id="viewTitle">Overview</h2>
+          <p id="viewSubtitle" class="muted">Live snapshot of the chat community</p>
+        </div>
+        <div class="topbar-right">
+          <span id="adminConn" class="conn-pill"><span class="dot"></span> Live</span>
+          <span id="adminWho" class="admin-who">admin</span>
+          <button type="button" class="btn small ghost" id="adminLogoutBtn">Sign out</button>
+        </div>
+      </header>
+      <div id="viewRoot" class="view-root"></div>
+    </div>
+    <div id="adminBackdrop" class="admin-backdrop"></div>
+  </div>
+
+  <div id="modalRoot" class="modal-root hidden"></div>
+
+  <script src="/admin.js" defer></script>
+</body>
+</html>

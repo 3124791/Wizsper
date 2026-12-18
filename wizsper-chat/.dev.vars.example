@@ -1,0 +1,3 @@
+# Copy to .dev.vars (or run `npm run setup` to generate it automatically)
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=replace-with-a-long-random-password
